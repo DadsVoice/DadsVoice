@@ -51,7 +51,7 @@ input,select,textarea{width:100%;font:inherit;font-size:19px;padding:10px;border
 .card h3.ct{margin:0;font-weight:normal;font-size:22px;font-style:normal}.tag{font-style:italic;color:var(--soft);margin:0 0 2px}.dt{font-size:14px;color:var(--soft);margin:2px 0 8px}
 .lnk{background:none;border:0;color:var(--leather);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;padding:0}
 .li{display:flex;align-items:center;gap:8px;background:var(--page);border:1px solid var(--edge);border-radius:4px;padding:9px 10px;margin-bottom:5px;font-size:16px;cursor:pointer}
-.li .d{font-size:12px;color:var(--soft);min-width:46px;max-width:64px;flex:none;line-height:1.2}.li .t{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere}.li .n{flex:none;color:var(--soft);font-size:13px;white-space:nowrap}
+.li .d{font-size:12px;color:var(--soft);min-width:46px;max-width:64px;flex:none;line-height:1.2}.li .t{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere;overflow:hidden}.li .n{flex:none;color:var(--soft);font-size:13px;white-space:nowrap}
 .li .s{flex:none;white-space:nowrap;font-size:13px;color:var(--leather);border:1px solid var(--leather);border-radius:12px;padding:1px 8px;text-decoration:none}
 .li.group{background:var(--leather);color:#f3e4bd;border-color:var(--gold)}.li.group .d,.li.group .n{color:#d9c48f}
 .mv{flex:none;width:40px;height:34px;font-size:16px;border:1px solid var(--leather);background:var(--page);color:var(--leather);border-radius:4px;cursor:pointer}.mv[disabled]{opacity:.25}
@@ -133,17 +133,23 @@ function rowsHtml(L,ctx){
   if(it.k==='g'){const ds=it.parts.map(p=>p.date).sort(),r=ds.length?(mon(ds[0])===mon(ds[ds.length-1])?mon(ds[0]):mon(ds[0])+' - '+mon(ds[ds.length-1])):'';
    return `<div class="li group" data-g="${it.id}"><span class="d">${r}</span><span class="t">${esc(it.g.name)}</span>${mv||`<span class="n">${it.parts.length} part${it.parts.length===1?'':'s'} &rsaquo;</span>`}</div>`}
   const e=it.e;return `<div class="li" data-open="${e.id}"><span class="d">${ctx.g?'Part '+(i+1):mon(e.date)}</span><span class="t">${esc(e.title||rangeLabel(e))}</span>${mv||(ctx.g?`<span class="n">${mon(e.date)}</span>`:'')+songChip(e)}</div>`}).join('')}
+function fitTitles(){
+ document.querySelectorAll('.li .t').forEach(el=>{
+  el.style.whiteSpace='nowrap';el.style.overflow='hidden';let fs=16;el.style.fontSize=fs+'px';
+  while(el.scrollWidth>el.clientWidth+1&&fs>13){fs-=0.5;el.style.fontSize=fs+'px'}
+  if(el.scrollWidth>el.clientWidth+1){el.style.whiteSpace='normal';el.style.overflow='visible';el.style.fontSize='15px'}})}
+addEventListener('resize',()=>fitTitles());
 function shelfPage(){
  CTX={};let L=topItems();if(FAM)L=L.filter(it=>it.k==='r'||it.parts.length);
  app.innerHTML=`<p class="crumb">${back('#/','Back to All Books')}</p><h2 style="margin-top:8px">Random Thoughts &amp; Readings</h2>`+
   (!FAM&&L.length>1?`<div style="text-align:right;margin-bottom:8px"><button class="btn song small" data-reorder="1">${REORDER?'Done moving':'Move things up or down'}</button></div>`:'')+
-  (L.length?rowsHtml(L,CTX):'<p>Nothing here yet.</p>')}
+  (L.length?rowsHtml(L,CTX):'<p>Nothing here yet.</p>');fitTitles()}
 function seriesPage(id){
  const g=grp(id);if(!g){shelfPage();return}
  CTX={g:id};const L=partItems(id);
  app.innerHTML=`<p class="crumb">${back('#/special/Random%20Thoughts','Random Thoughts & Readings')}</p><h2 style="margin-top:8px">${esc(g.name)}</h2>`+(g.tag?`<p class="tag" style="margin-bottom:10px">${esc(g.tag)}</p>`:'')+
   (!FAM?`<div style="text-align:right;margin-bottom:8px">${L.length>1?`<button class="btn song small" data-reorder="1">${REORDER?'Done moving':'Move parts up or down'}</button>`:''}<a class="btn song small" href="#/editseries/${id}">Edit series</a></div>`:'')+
-  (L.length?rowsHtml(L,CTX):'<p>No parts yet.</p>')}
+  (L.length?rowsHtml(L,CTX):'<p>No parts yet.</p>');fitTitles()}
 async function mv(ctx,i,dir){
  const L=ctx.g?partItems(ctx.g):topItems(),j=i+dir;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];
  const jobs=[];L.forEach((it,n)=>{if(it.so!==n+1)jobs.push(sb.from(it.k==='g'?'groups':'readings').update({sort_order:n+1}).eq('id',it.id))});
