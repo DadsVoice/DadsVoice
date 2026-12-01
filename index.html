@@ -21,6 +21,7 @@ h2{font-weight:normal;font-size:23px;border-bottom:1px solid var(--gold);padding
 .tile{display:block;background:var(--page);border:1px solid var(--edge);border-radius:4px;padding:10px 12px;color:var(--ink);text-decoration:none;font:inherit}
 .tile:hover,.tile:focus-visible{border-color:var(--leather);outline:2px solid var(--gold)}
 .chs .tile{text-align:center;padding:12px 0;font-size:20px;position:relative;cursor:pointer}
+.grid3 .tile.read{background:var(--leather2);color:#f6e7c1;border-color:var(--leather)}
 .chs .tile.read{background:var(--leather2);color:#f6e7c1;border-color:var(--leather)}
 .chs .tile.long::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px #fff8}
 .chs .tile.on{background:var(--leather);color:#f6e7c1;outline:3px solid var(--gold)}
@@ -51,8 +52,10 @@ input,select,textarea{width:100%;font:inherit;font-size:19px;padding:10px;border
 .card h3.ct{margin:0;font-weight:normal;font-size:22px;font-style:normal}.tag{font-style:italic;color:var(--soft);margin:0 0 2px}.dt{font-size:14px;color:var(--soft);margin:2px 0 8px}
 .lnk{background:none;border:0;color:var(--leather);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;padding:0}
 .li{display:flex;align-items:center;gap:8px;background:var(--page);border:1px solid var(--edge);border-radius:4px;padding:9px 10px;margin-bottom:5px;font-size:16px;cursor:pointer}
-.li .d{font-size:12px;color:var(--soft);min-width:46px;max-width:64px;flex:none;line-height:1.2}.li .t{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere;overflow:hidden}.li .n{flex:none;color:var(--soft);font-size:13px;white-space:nowrap}
+.li .d{font-size:11px;color:var(--soft);min-width:50px;max-width:64px;flex:none;line-height:1.2}.li .t{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere;overflow:hidden}.li .n{flex:none;color:var(--soft);font-size:13px;white-space:nowrap}
 .li .s{flex:none;white-space:nowrap;font-size:13px;color:var(--leather);border:1px solid var(--leather);border-radius:12px;padding:1px 8px;text-decoration:none}
+.hid{margin:6px 0 0;font-size:14px;color:#8a3b2a;font-style:italic}
+.tog{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:18px}.tog input{width:24px;height:24px;margin:0;flex:none}.tog label{margin:0;display:inline}
 .li.group{background:var(--leather);color:#f3e4bd;border-color:var(--gold)}.li.group .d,.li.group .n{color:#d9c48f}
 .mv{flex:none;width:40px;height:34px;font-size:16px;border:1px solid var(--leather);background:var(--page);color:var(--leather);border-radius:4px;cursor:pointer}.mv[disabled]{opacity:.25}
 .dim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:15;overflow:auto;padding:16px}.pcard{max-width:520px;margin:6vh auto}.pcard .card{margin:0}
@@ -68,7 +71,8 @@ document.title=SETTINGS.title;$('t').textContent=SETTINGS.title;$('s').textConte
 const size=Object.fromEntries(BOOKS),SPECIAL=['Start Here','Random Thoughts'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
-const when=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+const mdy=d=>{const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)/);return m?m[2]+'/'+m[3]+'/'+m[1].slice(2):''};
+const when=mdy;
 const today=()=>new Date().toLocaleDateString('en-CA');
 const fmtDur=s=>{if(!s)return'';if(s<60)return s+' sec';const m=Math.max(1,Math.round(s/60));return m<60?m+' min':Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'')};
 function ask(msg,yes){return new Promise(res=>{const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:center;justify-content:center;padding:20px';
@@ -85,7 +89,7 @@ try{if(qs.get('owner'))localStorage.removeItem('dv_fam');else if(qs.get('f'))loc
 if(!FAM&&qs.get('f'))FAM=qs.get('f');
 let GROUPS=[],REORDER=false,CTX={},E=[],TRASH=[],by={},LONG=[],PENDING=false;
 const ng=g=>({id:g.id,name:g.name,tag:g.tagline,so:g.sort_order});
-const norm=r=>({group:r.group_id,so:r.sort_order,doc:r.doc_path,id:r.id,date:r.read_date,book:r.book,from:r.first_ch,to:r.last_ch,path:r.audio_path,dur:r.duration_sec,song:r.song_title,artist:r.song_artist,url:r.song_url,title:r.title,tag:r.tagline,del:r.deleted_at});
+const norm=r=>({group:r.group_id,so:r.sort_order,doc:r.doc_path,id:r.id,date:r.read_date,book:r.book,from:r.first_ch,to:r.last_ch,path:r.audio_path,dur:r.duration_sec,song:r.song_title,artist:r.song_artist,url:r.song_url,title:r.title,tag:r.tagline,del:r.deleted_at,show:r.show_family!==false});
 const audioUrl=p=>sb.storage.from('recordings').getPublicUrl(p).data.publicUrl;
 async function load(){
  if(FAM){const {data,error}=await sb.rpc('family_readings',{code:FAM});if(error)throw error;E=(data||[]).map(norm);TRASH=[]}
@@ -99,8 +103,9 @@ async function purge(){const old=TRASH.filter(e=>Date.now()-new Date(e.del)>30*8
 /* ---------- shared pieces ---------- */
 const back=(h,l)=>`<a class="back" href="${h}">&larr; ${esc(l)}</a>`;
 const tile=(href,txt)=>`<a class="tile" href="${href}">${esc(txt)}</a>`;
-const shelf=(list,pre)=>'<div class="grid3">'+list.map(([b])=>tile(pre+encodeURIComponent(b),b)).join('')+'</div>';
-const mon=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const isDone=b=>{const n=size[b];for(let c=1;c<=n;c++)if(!(by[b+'|'+c]||[]).length)return false;return true};
+const shelf=(list,pre,chk)=>'<div class="grid3">'+list.map(([b])=>`<a class="tile${chk&&isDone(b)?' read':''}" href="${pre+encodeURIComponent(b)}">${esc(b)}</a>`).join('')+'</div>';
+const mon=mdy;
 const grp=id=>GROUPS.find(g=>g.id===id);
 const partsOf=id=>E.filter(e=>e.group===id).sort((x,y)=>(x.so??0)-(y.so??0));
 function card(e,o={}){
@@ -109,17 +114,23 @@ function card(e,o={}){
  if(e.title){h+=`<h3 class="ct">${esc(e.title)}</h3>`;if(e.tag)h+=`<p class="tag">${esc(e.tag)}</p>`;
   h+=`<p class="dt">${when(e.date)}${g?' &middot; '+esc(g.name)+', part '+(partsOf(g.id).findIndex(x=>x.id===e.id)+1):''}</p>`}
  else h+=`<p class="dt">${when(e.date)}${e.from&&(o.ref||e.to>e.from)?' &middot; '+esc(rangeLabel(e)):''}</p>`;
- h+=`<div class="two"><button class="btn play" data-a="${esc(audioUrl(e.path))}">Listen${e.dur?' &middot; '+fmtDur(e.dur):''}</button>${url?`<a class="btn song" href="${esc(url)}" target="_blank" rel="noopener">&#9835; What I'm Listening to Today</a>`:''}</div><audio controls preload="none"></audio><p class="msg" style="display:none">This recording could not be played.</p>`;
+ h+=`<div class="two"><button class="btn play" data-a="${esc(audioUrl(e.path))}">Listen${e.dur?' &middot; '+fmtDur(e.dur):''}</button>${url?`<a class="btn song" href="${esc(url)}" target="_blank" rel="noopener">What I'm Listening to Today</a>`:''}</div><audio controls preload="none"></audio><p class="msg" style="display:none">This recording could not be played.</p>`;
  if(e.song)h+=`<p class="meta">${url?'':"What I'm Listening to Today: "}${esc(e.song)}${e.artist?', by '+esc(e.artist):''}</p>`;
  if(e.doc)h+=`<a class="btn song" href="${esc(audioUrl(e.doc))}" target="_blank" rel="noopener">See the Document</a>`;
+ if(!FAM&&!e.show)h+='<p class="hid">Hidden from the Family Link</p>';
  const bits=[];if(!FAM)bits.push(`<a href="#/edit/${e.id}" style="color:var(--leather)">Edit</a>`);if(o.popup)bits.push('<button class="lnk" data-close="1">Close</button>');
  if(bits.length)h+=`<p class="meta" style="margin-bottom:0">${bits.join(' &nbsp;&middot;&nbsp; ')}</p>`;
  return h+'</div>'}
-function openEntry(id){
- const e=E.find(x=>x.id===id);if(!e)return;
+let POPG=null;
+function openEntry(id,fromG){
+ const e=E.find(x=>x.id===id);if(!e)return;document.getElementById('pop')?.remove();POPG=fromG||null;
  app.insertAdjacentHTML('beforeend',`<div class="dim" id="pop"><div class="pcard">${card(e,{popup:true})}</div></div>`)}
+function openSeries(gid){
+ const g=grp(gid);if(!g)return;document.getElementById('pop')?.remove();POPG=null;const L=partItems(gid),save=REORDER;
+ app.insertAdjacentHTML('beforeend',`<div class="dim" id="pop"><div class="pcard"><div class="card"><h3 class="ct">${esc(g.name)}</h3>${g.tag?`<p class="tag">${esc(g.tag)}</p>`:''}<p class="dt">${L.length} part${L.length===1?'':'s'}</p><div id="pl" data-sg="${gid}">${rowsHtml(L,{g:gid})}</div>
+  <p class="meta" style="margin-bottom:0">${!FAM?`<a href="#/series/${gid}" style="color:var(--leather)">Edit or reorder</a> &nbsp;&middot;&nbsp; `:''}<button class="lnk" data-close="1">Close</button></p></div></div></div>`);fitTitles()}
 const arrows=(i,n)=>`<button class="mv" data-mv="-1" data-i="${i}" ${i===0?'disabled':''}>&#9650;</button><button class="mv" data-mv="1" data-i="${i}" ${i===n-1?'disabled':''}>&#9660;</button>`;
-function songChip(e){const u=safeUrl(e.url);return u?`<a class="s" href="${esc(u)}" target="_blank" rel="noopener">&#9835; Song</a>`:''}
+function songChip(e){const u=safeUrl(e.url);return u?`<a class="s" href="${esc(u)}" target="_blank" rel="noopener">&#127911;</a>`:''}
 function topItems(){
  const g=GROUPS.map(x=>({k:'g',id:x.id,so:x.so??0,g:x,parts:partsOf(x.id)}));
  const r=E.filter(e=>e.book==='Random Thoughts'&&!e.group).map(e=>({k:'r',id:e.id,so:e.so??0,e}));
@@ -130,9 +141,9 @@ const nextIn=gid=>partItems(gid).reduce((m,i)=>Math.max(m,i.so),0)+1;
 function rowsHtml(L,ctx){
  return L.map((it,i)=>{
   const mv=REORDER&&!FAM?arrows(i,L.length):'';
-  if(it.k==='g'){const ds=it.parts.map(p=>p.date).sort(),r=ds.length?(mon(ds[0])===mon(ds[ds.length-1])?mon(ds[0]):mon(ds[0])+' - '+mon(ds[ds.length-1])):'';
+  if(it.k==='g'){const ds=it.parts.map(p=>p.date).sort(),r=ds.length?(mon(ds[0])===mon(ds[ds.length-1])?mon(ds[0]):mon(ds[0])+'<br>'+mon(ds[ds.length-1])):'';
    return `<div class="li group" data-g="${it.id}"><span class="d">${r}</span><span class="t">${esc(it.g.name)}</span>${mv||`<span class="n">${it.parts.length} part${it.parts.length===1?'':'s'} &rsaquo;</span>`}</div>`}
-  const e=it.e;return `<div class="li" data-open="${e.id}"><span class="d">${ctx.g?'Part '+(i+1):mon(e.date)}</span><span class="t">${esc(e.title||rangeLabel(e))}</span>${mv||(ctx.g?`<span class="n">${mon(e.date)}</span>`:'')+songChip(e)}</div>`}).join('')}
+  const e=it.e;return `<div class="li" data-open="${e.id}"><span class="d">${ctx.g?'Part '+(i+1):mon(e.date)}</span><span class="t">${esc(e.title||rangeLabel(e))}</span>${!FAM&&!e.show?'<span class="n" title="Hidden from family">&#128274;</span>':''}${mv||(ctx.g?`<span class="n">${mon(e.date)}</span>`:'')+songChip(e)}</div>`}).join('')}
 function fitTitles(){
  document.querySelectorAll('.li .t').forEach(el=>{
   el.style.whiteSpace='nowrap';el.style.overflow='hidden';let fs=16;el.style.fontSize=fs+'px';
@@ -182,7 +193,7 @@ function home(){
  if(E.some(e=>e.book==='Start Here'))h+=`<a class="start" href="#/special/Start%20Here">Start here: a message from Dad</a>`;
  h+=`<a class="btn song" href="#/date">Find a reading by date</a>`;
  if(E.some(e=>e.book==='Random Thoughts'))h+=`<a class="btn song" href="#/special/Random%20Thoughts">Random Thoughts &amp; Readings</a>`;
- h+='<h2>Old Testament</h2>'+shelf(BOOKS.slice(0,OT_COUNT),'#/b/')+'<h2>New Testament</h2>'+shelf(BOOKS.slice(OT_COUNT),'#/b/');
+ h+='<h2>Old Testament</h2>'+shelf(BOOKS.slice(0,OT_COUNT),'#/b/',1)+'<h2>New Testament</h2>'+shelf(BOOKS.slice(OT_COUNT),'#/b/',1);
  if(!FAM)h+=`<p style="margin-top:36px;text-align:center"><a class="btn song small" href="#/share">Family link</a><a class="btn song small" href="#/trash">Recently deleted${TRASH.length?' ('+TRASH.length+')':''}</a><button class="btn song small" id="signout">Sign out</button></p>`;
  app.innerHTML=h}
 function special(b){
@@ -206,7 +217,7 @@ function chapter(b,c){
  const i=BOOKS.findIndex(x=>x[0]===b);
  const p=c>1?[b,c-1]:i>0?[BOOKS[i-1][0],BOOKS[i-1][1]]:0,nx=c<size[b]?[b,c+1]:i<BOOKS.length-1?[BOOKS[i+1][0],1]:0;
  h+=`<div class="nav"><span>${p?`<a href="${lk(...p)}">&larr; ${esc(p[0])} ${p[1]}</a>`:''}</span><span>${nx?`<a href="${lk(...nx)}">${esc(nx[0])} ${nx[1]} &rarr;</a>`:''}</span></div>`;
- app.innerHTML=h+`<p class="note">Open your own Bible to ${esc(b)} ${c} and read along.</p>`}
+ app.innerHTML=h+`<p class="note">Open your own Bible to ${esc(b)} ${c} and read along. I am reading from the ESV.</p>`}
 function dateSearch(){
  app.innerHTML=`<p class="crumb">${back('#/','Back to All Books')}</p><h2 style="margin-top:8px">Find a reading by date</h2><div class="card"><label>From (optional)</label><input type="date" id="d1"><label>To (optional)</label><input type="date" id="d2"></div><div id="res"></div>`;dres()}
 function dres(){
@@ -251,7 +262,8 @@ function reviewPage(){
  ${sp?`<label>Title${ADD.book==='Random Thoughts'?' (required)':' (optional)'}</label><input id="f_title" placeholder="${ADD.book==='Random Thoughts'?'For example: Forged in the Furnace':'A message from Dad'}">`:''}
  ${ADD.book==='Random Thoughts'?'<label>Tagline (optional, one short line under the title)</label><input id="f_tag" placeholder="For example: What the fire taught me about trust">'+seriesFields('f',null)+'<label>Document: a photo or PDF of the writing (optional)</label><input type="file" id="f_doc" accept="image/*,application/pdf">':''}
  <label>Song link, YouTube is best (optional)</label><input id="f_url" type="url" inputmode="url" placeholder="Paste link here">
- <div class="row"><div><label>Song name (optional)</label><input id="f_song"></div><div><label>Artist (optional)</label><input id="f_artist"></div></div></div>
+ <div class="row"><div><label>Song name (optional)</label><input id="f_song"></div><div><label>Artist (optional)</label><input id="f_artist"></div></div>
+ <div class="tog"><input type="checkbox" id="f_show" checked><label for="f_show">Show on the Family Link</label></div></div>
  <button class="btn play" id="save">Save this reading</button><button class="btn song" id="discard">Discard</button>
  <div id="prog" style="display:none"><div class="bar"><i></i></div><p class="meta">Uploading. Keep this screen open until it finishes.</p></div><p class="msg" id="err" style="display:none"></p>`;
  if(ADD.file)fileChosen(ADD.file,ADD.gapMsg)}
@@ -348,7 +360,7 @@ async function save(){
   let docPath=null,gid=null;
   try{if(ADD.book==='Random Thoughts'){gid=await resolveGroup('f');const df=$('f_doc').files[0];if(df)docPath=await uploadDoc(df)}}catch(e2){await sb.storage.from('recordings').remove([path]);throw e2}
   const row={read_date:$('f_date').value||today(),book:ADD.book,first_ch:sp?null:a[0],last_ch:sp?null:a[a.length-1],audio_path:path,duration_sec:ADD.dur,
-   song_title:$('f_song').value.trim()||null,song_artist:$('f_artist').value.trim()||null,song_url:$('f_url').value.trim()||null,title:sp?($('f_title').value.trim()||null):null,tagline:ADD.book==='Random Thoughts'?($('f_tag').value.trim()||null):null};
+   song_title:$('f_song').value.trim()||null,song_artist:$('f_artist').value.trim()||null,song_url:$('f_url').value.trim()||null,show_family:$('f_show').checked,title:sp?($('f_title').value.trim()||null):null,tagline:ADD.book==='Random Thoughts'?($('f_tag').value.trim()||null):null};
   if(ADD.book==='Random Thoughts'){row.group_id=gid;row.sort_order=gid?nextIn(gid):nextTop();row.doc_path=docPath;row.doc_type=docPath?(ADD.docType||null):null}
   const ins=await sb.from('readings').insert(row);if(ins.error){await sb.storage.from('recordings').remove([path].concat(docPath?[docPath]:[]));throw ins.error}
   bar.style.width='100%';await idbClear();await load();toast('Saved. Your reading is in the book.');
@@ -366,12 +378,13 @@ function editPage(id){
  <div class="row"><div><label>First chapter</label><input id="e_from" type="number" min="1" value="${e.from}"></div><div><label>Last chapter</label><input id="e_to" type="number" min="1" value="${e.to}"></div></div>`}
  <label>Song link (optional)</label><input id="e_url" type="url" value="${esc(e.url)}">
  <div class="row"><div><label>Song name</label><input id="e_song" value="${esc(e.song)}"></div><div><label>Artist</label><input id="e_artist" value="${esc(e.artist)}"></div></div>
+ <div class="tog"><input type="checkbox" id="e_show" ${e.show?'checked':''}><label for="e_show">Show on the Family Link</label></div>
  <label>Re-record: choose a new recording to replace this one (optional)</label><input type="file" id="e_file" accept="audio/*,.m4a,.mp4,.mp3,.wav,.caf"></div>
  <button class="btn play" id="e_save" data-id="${id}">Save changes</button><button class="btn song danger" id="e_del" data-id="${id}">Delete this reading</button><p class="msg" id="err" style="display:none"></p>`}
 async function editSave(id){
  const e=E.find(x=>x.id===id),sp=SPECIAL.includes(e.book),err=$('err');err.style.display='none';$('e_save').disabled=true;
  try{
-  let oldDoc=null;const up={read_date:$('e_date').value||e.date,song_url:$('e_url').value.trim()||null,song_title:$('e_song').value.trim()||null,song_artist:$('e_artist').value.trim()||null};
+  let oldDoc=null;const up={read_date:$('e_date').value||e.date,song_url:$('e_url').value.trim()||null,song_title:$('e_song').value.trim()||null,song_artist:$('e_artist').value.trim()||null,show_family:$('e_show').checked};
   if(sp){up.title=$('e_title').value.trim()||null;if($('e_tag')){up.tagline=$('e_tag').value.trim()||null;
     const ng2=await resolveGroup('e');if((ng2||null)!==(e.group||null)){up.group_id=ng2;up.sort_order=ng2?nextIn(ng2):nextTop()}
     const df=$('e_doc').files[0];if(df){up.doc_path=await uploadDoc(df);up.doc_type=df.type||null;oldDoc=e.doc}else if($('e_rmdoc')&&$('e_rmdoc').checked){up.doc_path=null;up.doc_type=null;oldDoc=e.doc}}}else{const b=$('e_book').value,f=Math.max(1,+$('e_from').value||1),t=Math.max(f,+$('e_to').value||f);
@@ -420,13 +433,13 @@ function signin(){
  <button class="btn play" id="si_go" style="margin-top:18px">Sign in</button><p class="msg" id="si_err" style="display:none"></p></div>`}
 app.addEventListener('click',async e=>{
  const t=e.target;
- if(t.closest('[data-close]')||t.id==='pop'){document.getElementById('pop')?.remove();return}
+ if(t.closest('[data-close]')||t.id==='pop'){document.getElementById('pop')?.remove();const g=POPG;POPG=null;if(g)openSeries(g);return}
  if(t.closest('a.s'))return;
  if(t.id==='gs_save'){seriesSave(t.dataset.id);return}if(t.id==='gs_del'){seriesDelete(t.dataset.id);return}
  const mvb=t.closest('[data-mv]');if(mvb){mv(CTX,+mvb.dataset.i,+mvb.dataset.mv);return}
  if(t.closest('[data-reorder]')){REORDER=!REORDER;const y=scrollY;route(true);scrollTo(0,y);return}
- const lo=t.closest('[data-open]');if(lo&&!REORDER){openEntry(lo.dataset.open);return}
- const lg=t.closest('[data-g]');if(lg&&!REORDER){location.hash='#/series/'+lg.dataset.g;return}
+ const lo=t.closest('[data-open]');if(lo&&!REORDER){const sg=lo.closest('[data-sg]');openEntry(lo.dataset.open,sg?sg.dataset.sg:null);return}
+ const lg=t.closest('[data-g]');if(lg&&!REORDER){openSeries(lg.dataset.g);return}
  if(t.id==='si_go'){const r=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});if(r.error){$('si_err').textContent='That did not work: '+r.error.message;$('si_err').style.display='block';return}UID=r.data.user.id;await start();return}
  if(t.id==='signout'){await sb.auth.signOut();UID=null;E=[];signin();return}
  const pc=t.closest('.pickc');if(pc){const c=+pc.dataset.c;ADD.sel.has(c)?ADD.sel.delete(c):ADD.sel.add(c);pc.classList.toggle('on');plan();return}
