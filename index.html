@@ -21,6 +21,7 @@ h2{font-weight:normal;font-size:23px;border-bottom:1px solid var(--gold);padding
 .tile{display:block;background:var(--page);border:1px solid var(--edge);border-radius:4px;padding:10px 12px;color:var(--ink);text-decoration:none;font:inherit}
 .tile:hover,.tile:focus-visible{border-color:var(--leather);outline:2px solid var(--gold)}
 .chs .tile{text-align:center;padding:12px 0;font-size:20px;position:relative;cursor:pointer}
+.grid3 .tile.part{background:#b18e80;color:var(--ink);border-color:var(--leather2)}
 .grid3 .tile.read{background:var(--leather2);color:#f6e7c1;border-color:var(--leather)}
 .chs .tile.read{background:var(--leather2);color:#f6e7c1;border-color:var(--leather)}
 .chs .tile.long::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px #fff8}
@@ -79,6 +80,9 @@ function ask(msg,yes){return new Promise(res=>{const m=document.createElement('d
  m.innerHTML=`<div class="card" style="max-width:420px;width:100%;margin:0"><p style="margin:0 0 8px;font-size:19px">${esc(msg)}</p><button class="btn play" data-y="1">${esc(yes)}</button><button class="btn song" data-n="1">Cancel</button></div>`;
  m.onclick=e=>{if(e.target.dataset.y){m.remove();res(true)}else if(e.target.dataset.n||e.target===m){m.remove();res(false)}};document.body.appendChild(m)})}
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)};
+const VERS=['ESV','NIV','The Message'];
+const verName=v=>v==='The Message'?'The Message':v;
+const verOpts=cur=>VERS.map(v=>`<option ${v===(cur||'ESV')?'selected':''}>${v}</option>`).join('');
 const lk=(b,c)=>`#/c/${encodeURIComponent(b)}/${c}`;
 const rangeLabel=e=>e.book+(e.from?' '+e.from+(e.to>e.from?'-'+e.to:''):'');
 
@@ -89,7 +93,7 @@ try{if(qs.get('owner'))localStorage.removeItem('dv_fam');else if(qs.get('f'))loc
 if(!FAM&&qs.get('f'))FAM=qs.get('f');
 let GROUPS=[],REORDER=false,CTX={},E=[],TRASH=[],by={},LONG=[],PENDING=false;
 const ng=g=>({id:g.id,name:g.name,tag:g.tagline,so:g.sort_order});
-const norm=r=>({group:r.group_id,so:r.sort_order,doc:r.doc_path,id:r.id,date:r.read_date,book:r.book,from:r.first_ch,to:r.last_ch,path:r.audio_path,dur:r.duration_sec,song:r.song_title,artist:r.song_artist,url:r.song_url,title:r.title,tag:r.tagline,del:r.deleted_at,show:r.show_family!==false});
+const norm=r=>({group:r.group_id,so:r.sort_order,doc:r.doc_path,id:r.id,date:r.read_date,book:r.book,from:r.first_ch,to:r.last_ch,path:r.audio_path,dur:r.duration_sec,song:r.song_title,artist:r.song_artist,url:r.song_url,title:r.title,tag:r.tagline,del:r.deleted_at,show:r.show_family!==false,ver:r.version});
 const audioUrl=p=>sb.storage.from('recordings').getPublicUrl(p).data.publicUrl;
 async function load(){
  if(FAM){const {data,error}=await sb.rpc('family_readings',{code:FAM});if(error)throw error;E=(data||[]).map(norm);TRASH=[]}
@@ -103,8 +107,9 @@ async function purge(){const old=TRASH.filter(e=>Date.now()-new Date(e.del)>30*8
 /* ---------- shared pieces ---------- */
 const back=(h,l)=>`<a class="back" href="${h}">&larr; ${esc(l)}</a>`;
 const tile=(href,txt)=>`<a class="tile" href="${href}">${esc(txt)}</a>`;
+const isStarted=b=>{for(let c=1;c<=size[b];c++)if((by[b+'|'+c]||[]).length)return true;return false};
 const isDone=b=>{const n=size[b];for(let c=1;c<=n;c++)if(!(by[b+'|'+c]||[]).length)return false;return true};
-const shelf=(list,pre,chk)=>'<div class="grid3">'+list.map(([b])=>`<a class="tile${chk&&isDone(b)?' read':''}" href="${pre+encodeURIComponent(b)}">${esc(b)}</a>`).join('')+'</div>';
+const shelf=(list,pre,chk)=>'<div class="grid3">'+list.map(([b])=>`<a class="tile${chk?(isDone(b)?' read':isStarted(b)?' part':''):''}" href="${pre+encodeURIComponent(b)}">${esc(b)}</a>`).join('')+'</div>';
 const mon=mdy;
 const grp=id=>GROUPS.find(g=>g.id===id);
 const partsOf=id=>E.filter(e=>e.group===id).sort((x,y)=>(x.so??0)-(y.so??0));
@@ -117,6 +122,7 @@ function card(e,o={}){
  h+=`<div class="two"><button class="btn play" data-a="${esc(audioUrl(e.path))}">Listen${e.dur?' &middot; '+fmtDur(e.dur):''}</button>${url?`<a class="btn song" href="${esc(url)}" target="_blank" rel="noopener">What I'm Listening to Today</a>`:''}</div><audio controls preload="none"></audio><p class="msg" style="display:none">This recording could not be played.</p>`;
  if(e.song)h+=`<p class="meta">${url?'':"What I'm Listening to Today: "}${esc(e.song)}${e.artist?', by '+esc(e.artist):''}</p>`;
  if(e.doc)h+=`<a class="btn song" href="${esc(audioUrl(e.doc))}" target="_blank" rel="noopener">See the Document</a>`;
+ if(o.mixed&&e.ver)h+=`<p class="meta" style="margin-top:8px">Read from ${esc(verName(e.ver))}</p>`;
  if(!FAM&&!e.show)h+='<p class="hid">Hidden from the Family Link</p>';
  const bits=[];if(!FAM)bits.push(`<a href="#/edit/${e.id}" style="color:var(--leather)">Edit</a>`);if(o.popup)bits.push('<button class="lnk" data-close="1">Close</button>');
  if(bits.length)h+=`<p class="meta" style="margin-bottom:0">${bits.join(' &nbsp;&middot;&nbsp; ')}</p>`;
@@ -213,11 +219,12 @@ function bookPage(b){
 function chapter(b,c){
  const L=(by[b+'|'+c]||[]).slice().sort((x,y)=>x.date<y.date?-1:1);
  let h=`<p class="crumb">${back('#/','Back to All Books')}${back('#/b/'+encodeURIComponent(b),b)}</p><h2 style="margin-top:8px">${esc(b)} ${c}</h2>`;
- h+=L.length?L.map(e=>card(e)).join(''):'<p>No recording of this chapter yet.</p>';
+ h+=L.length?L.map(e=>card(e,{mixed:new Set(L.map(x=>x.ver).filter(Boolean)).size>1})).join(''):'<p>No recording of this chapter yet.</p>';
  const i=BOOKS.findIndex(x=>x[0]===b);
  const p=c>1?[b,c-1]:i>0?[BOOKS[i-1][0],BOOKS[i-1][1]]:0,nx=c<size[b]?[b,c+1]:i<BOOKS.length-1?[BOOKS[i+1][0],1]:0;
  h+=`<div class="nav"><span>${p?`<a href="${lk(...p)}">&larr; ${esc(p[0])} ${p[1]}</a>`:''}</span><span>${nx?`<a href="${lk(...nx)}">${esc(nx[0])} ${nx[1]} &rarr;</a>`:''}</span></div>`;
- app.innerHTML=h+`<p class="note">Open your own Bible to ${esc(b)} ${c} and read along. I am reading from the ESV.</p>`}
+ const vs=[...new Set(L.map(e=>e.ver).filter(Boolean))],vt=vs.length?' I am reading from '+vs.map(v=>v==='The Message'?'The Message':'the '+v).join(' and ')+'.':'';
+ app.innerHTML=h+`<p class="note">Open your own Bible to ${esc(b)} ${c} and read along.${esc(vt)}</p>`}
 function dateSearch(){
  app.innerHTML=`<p class="crumb">${back('#/','Back to All Books')}</p><h2 style="margin-top:8px">Find a reading by date</h2><div class="card"><label>From (optional)</label><input type="date" id="d1"><label>To (optional)</label><input type="date" id="d2"></div><div id="res"></div>`;dres()}
 function dres(){
@@ -261,6 +268,7 @@ function reviewPage(){
  <label>Date read</label><input type="date" id="f_date" value="${today()}">
  ${sp?`<label>Title${ADD.book==='Random Thoughts'?' (required)':' (optional)'}</label><input id="f_title" placeholder="${ADD.book==='Random Thoughts'?'For example: Forged in the Furnace':'A message from Dad'}">`:''}
  ${ADD.book==='Random Thoughts'?'<label>Tagline (optional, one short line under the title)</label><input id="f_tag" placeholder="For example: What the fire taught me about trust">'+seriesFields('f',null)+'<label>Document: a photo or PDF of the writing (optional)</label><input type="file" id="f_doc" accept="image/*,application/pdf">':''}
+ ${sp?'':`<label>Bible version I am reading from</label><select id="f_ver">${verOpts('ESV')}</select>`}
  <label>Song link, YouTube is best (optional)</label><input id="f_url" type="url" inputmode="url" placeholder="Paste link here">
  <div class="row"><div><label>Song name (optional)</label><input id="f_song"></div><div><label>Artist (optional)</label><input id="f_artist"></div></div>
  <div class="tog"><input type="checkbox" id="f_show" checked><label for="f_show">Show on the Family Link</label></div></div>
@@ -360,7 +368,7 @@ async function save(){
   let docPath=null,gid=null;
   try{if(ADD.book==='Random Thoughts'){gid=await resolveGroup('f');const df=$('f_doc').files[0];if(df)docPath=await uploadDoc(df)}}catch(e2){await sb.storage.from('recordings').remove([path]);throw e2}
   const row={read_date:$('f_date').value||today(),book:ADD.book,first_ch:sp?null:a[0],last_ch:sp?null:a[a.length-1],audio_path:path,duration_sec:ADD.dur,
-   song_title:$('f_song').value.trim()||null,song_artist:$('f_artist').value.trim()||null,song_url:$('f_url').value.trim()||null,show_family:$('f_show').checked,title:sp?($('f_title').value.trim()||null):null,tagline:ADD.book==='Random Thoughts'?($('f_tag').value.trim()||null):null};
+   song_title:$('f_song').value.trim()||null,song_artist:$('f_artist').value.trim()||null,song_url:$('f_url').value.trim()||null,show_family:$('f_show').checked,version:sp?null:$('f_ver').value,title:sp?($('f_title').value.trim()||null):null,tagline:ADD.book==='Random Thoughts'?($('f_tag').value.trim()||null):null};
   if(ADD.book==='Random Thoughts'){row.group_id=gid;row.sort_order=gid?nextIn(gid):nextTop();row.doc_path=docPath;row.doc_type=docPath?(ADD.docType||null):null}
   const ins=await sb.from('readings').insert(row);if(ins.error){await sb.storage.from('recordings').remove([path].concat(docPath?[docPath]:[]));throw ins.error}
   bar.style.width='100%';await idbClear();await load();toast('Saved. Your reading is in the book.');
@@ -376,6 +384,7 @@ function editPage(id){
  <div class="card"><label>Date read</label><input type="date" id="e_date" value="${e.date}">
  ${sp?`<label>Title</label><input id="e_title" value="${esc(e.title)}">${e.book==='Random Thoughts'?`<label>Tagline</label><input id="e_tag" value="${esc(e.tag)}">${seriesFields('e',e.group)}<label>Document: a photo or PDF of the writing</label>${e.doc?`<p style="margin:0;font-size:15px"><a href="${esc(audioUrl(e.doc))}" target="_blank" rel="noopener">See the current document</a> &nbsp; <label style="display:inline"><input type="checkbox" id="e_rmdoc" style="width:auto"> remove it</label></p>`:''}<input type="file" id="e_doc" accept="image/*,application/pdf">`:''}`:`<label>Book</label><select id="e_book">${BOOKS.map(([b])=>`<option ${b===e.book?'selected':''}>${esc(b)}</option>`).join('')}</select>
  <div class="row"><div><label>First chapter</label><input id="e_from" type="number" min="1" value="${e.from}"></div><div><label>Last chapter</label><input id="e_to" type="number" min="1" value="${e.to}"></div></div>`}
+ ${sp?'':`<label>Bible version I am reading from</label><select id="e_ver">${verOpts(e.ver)}</select>`}
  <label>Song link (optional)</label><input id="e_url" type="url" value="${esc(e.url)}">
  <div class="row"><div><label>Song name</label><input id="e_song" value="${esc(e.song)}"></div><div><label>Artist</label><input id="e_artist" value="${esc(e.artist)}"></div></div>
  <div class="tog"><input type="checkbox" id="e_show" ${e.show?'checked':''}><label for="e_show">Show on the Family Link</label></div>
@@ -384,7 +393,7 @@ function editPage(id){
 async function editSave(id){
  const e=E.find(x=>x.id===id),sp=SPECIAL.includes(e.book),err=$('err');err.style.display='none';$('e_save').disabled=true;
  try{
-  let oldDoc=null;const up={read_date:$('e_date').value||e.date,song_url:$('e_url').value.trim()||null,song_title:$('e_song').value.trim()||null,song_artist:$('e_artist').value.trim()||null,show_family:$('e_show').checked};
+  let oldDoc=null;const up={read_date:$('e_date').value||e.date,song_url:$('e_url').value.trim()||null,song_title:$('e_song').value.trim()||null,song_artist:$('e_artist').value.trim()||null,show_family:$('e_show').checked};if($('e_ver'))up.version=$('e_ver').value;
   if(sp){up.title=$('e_title').value.trim()||null;if($('e_tag')){up.tagline=$('e_tag').value.trim()||null;
     const ng2=await resolveGroup('e');if((ng2||null)!==(e.group||null)){up.group_id=ng2;up.sort_order=ng2?nextIn(ng2):nextTop()}
     const df=$('e_doc').files[0];if(df){up.doc_path=await uploadDoc(df);up.doc_type=df.type||null;oldDoc=e.doc}else if($('e_rmdoc')&&$('e_rmdoc').checked){up.doc_path=null;up.doc_type=null;oldDoc=e.doc}}}else{const b=$('e_book').value,f=Math.max(1,+$('e_from').value||1),t=Math.max(f,+$('e_to').value||f);
