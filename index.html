@@ -237,24 +237,38 @@ function addHome(){
  ADD={book:'',sel:new Set(),file:null,dur:null};
  app.innerHTML=`<p class="crumb">${back('#/','Back to All Books')}</p><h2 style="margin-top:8px">What did you read?</h2>
  <a class="btn song" href="#/add/Start%20Here">Start Here (introduction)</a><a class="btn song" href="#/add/Random%20Thoughts">Random Thoughts &amp; Readings</a>
- <h2>Old Testament</h2>${shelf(BOOKS.slice(0,OT_COUNT),'#/add/')}<h2>New Testament</h2>${shelf(BOOKS.slice(OT_COUNT),'#/add/')}`}
+ <h2>Old Testament</h2>${shelf(BOOKS.slice(0,OT_COUNT),'#/add/',1)}<h2>New Testament</h2>${shelf(BOOKS.slice(OT_COUNT),'#/add/',1)}`}
 function addBook(b){
  if(SPECIAL.includes(b)){ADD={book:b,sel:new Set(),file:null,dur:null};location.hash='#/review';return}
  ADD={book:b,sel:new Set(),file:null,dur:null};
- let h=`<p class="crumb">${back('#/add','Back to All Books')}</p><h2 style="margin-top:8px">${esc(b)}</h2><p>Tap each chapter you read. Pick chapters that follow one another, such as 5, 6, 7.</p><div class="chs">`;
- for(let c=1;c<=size[b];c++)h+=`<button class="tile pickc" data-c="${c}">${c}</button>`;
+ let h=`<p class="crumb">${back('#/add','Back to All Books')}</p><h2 style="margin-top:8px">${esc(b)}</h2><p>Tap each chapter you will read. Each one is recorded and saved on its own, in order. Dark chapters are already recorded.</p><div class="chs">`;
+ for(let c=1;c<=size[b];c++)h+=`<button class="tile pickc${(by[b+'|'+c]||[]).length?' read':''}" data-c="${c}">${c}</button>`;
  app.innerHTML=h+'</div><div id="plan"></div>'}
 function plan(){
  const a=[...ADD.sel].sort((x,y)=>x-y),el=$('plan');
  if(!a.length){el.innerHTML='';return}
- if(a[a.length-1]-a[0]+1!==a.length){el.innerHTML='<p class="msg">Pick chapters that follow one another, such as 5, 6, 7.</p>';return}
- el.innerHTML=`<div class="card"><h3>${esc(ADD.book)} ${a[0]}${a.length>1?'-'+a[a.length-1]:''}</h3><a class="btn play" href="#/review">Continue</a></div>`}
+ el.innerHTML=`<div class="card"><h3>${esc(ADD.book)} ${a.join(', ')}</h3><p class="meta" style="margin:0">${a.length} recording${a.length>1?'s':''}, one after the other</p><a class="btn play" href="#/details">Continue</a></div>`}
+function detailsPage(){
+ if(!ADD.book||SPECIAL.includes(ADD.book)||!ADD.sel.size){location.hash='#/add';return}
+ const a=[...ADD.sel].sort((x,y)=>x-y),sh=ADD.sh||{date:today(),ver:'ESV',show:true,url:'',song:'',artist:''};
+ app.innerHTML=`<p class="crumb">${back('#/add/'+encodeURIComponent(ADD.book),'Change chapters')}</p><h2 style="margin-top:8px">${esc(ADD.book)} ${a.join(', ')}</h2>
+ <div class="card"><h3>Details</h3><p class="meta" style="margin:0 0 4px;text-align:left">These are saved with every chapter you record now.</p>
+ <label>Date read</label><input type="date" id="d_date" value="${esc(sh.date)}">
+ <label>Bible version I am reading from</label><select id="d_ver">${verOpts(sh.ver)}</select>
+ <label>Song link, YouTube is best (optional)</label><input id="d_url" type="url" inputmode="url" placeholder="Paste link here" value="${esc(sh.url)}">
+ <div class="row"><div><label>Song name (optional)</label><input id="d_song" value="${esc(sh.song)}"></div><div><label>Artist (optional)</label><input id="d_artist" value="${esc(sh.artist)}"></div></div>
+ <div class="tog"><input type="checkbox" id="d_show" ${sh.show?'checked':''}><label for="d_show">Show on the Family Link</label></div></div>
+ <button class="btn play" id="det_go">Continue</button>`}
+function detailsGo(){
+ ADD.sh={date:$('d_date').value||today(),ver:$('d_ver').value,url:$('d_url').value.trim()||null,song:$('d_song').value.trim()||null,artist:$('d_artist').value.trim()||null,show:$('d_show').checked};
+ ADD.queue=[...ADD.sel].sort((x,y)=>x-y);ADD.i=0;ADD.sel=new Set([ADD.queue[0]]);ADD.seq=true;ADD.file=null;ADD.dur=null;location.hash='#/review'}
 function reviewPage(){
  if(!ADD.book){location.hash='#/add';return}
  const a=[...ADD.sel].sort((x,y)=>x-y),sp=SPECIAL.includes(ADD.book);
  const what=sp?(ADD.book==='Start Here'?'Start Here (introduction)':'Random Thoughts & Readings'):`${ADD.book} ${a[0]}${a.length>1?'-'+a[a.length-1]:''}`;
  let q='wav';try{q=localStorage.getItem('dv_q')||'wav'}catch(_){}
- app.innerHTML=`<p class="crumb">${back(sp?'#/add':'#/add/'+encodeURIComponent(ADD.book),'Change')}</p><h2 style="margin-top:8px">${esc(what)}</h2>
+ const seq=!!ADD.seq,more=seq&&ADD.i<ADD.queue.length-1;
+ app.innerHTML=`<p class="crumb">${seq?'':back(sp?'#/add':'#/add/'+encodeURIComponent(ADD.book),'Change')}</p><h2 style="margin-top:8px">${esc(what)}</h2>${seq?`<p class="meta" style="text-align:left;margin:0 0 8px">Chapter ${ADD.i+1} of ${ADD.queue.length}. The song and details you entered are saved with it.</p>`:''}
  <div class="card"><h3>1. Record</h3>
  <div id="recbox"><label>Sound quality</label><select id="q"><option value="wav" ${q==='wav'?'selected':''}>Lossless (best, largest file)</option><option value="aac" ${q==='aac'?'selected':''}>High quality, compact</option></select>
  <button class="btn play" id="rec_start" style="margin-top:14px">Start recording</button>
@@ -264,15 +278,15 @@ function reviewPage(){
  <div id="rec_done" style="display:none"><audio id="pv" controls style="display:block;margin-top:6px"></audio><p id="pvinfo" class="meta"></p><p id="gap" class="msg" style="display:none"></p>
  <button class="btn song small" id="rec_again">Record again</button><button class="btn song small" id="copy_phone">Save a copy to my phone</button></div>
  <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--soft)">Use a recording from my Files instead</summary><input type="file" id="f_file" accept="audio/*,.m4a,.mp4,.mp3,.wav,.caf" style="margin-top:8px"></details></div>
- <div class="card"><h3>2. Details</h3>
+ ${seq?'':`<div class="card"><h3>2. Details</h3>
  <label>Date read</label><input type="date" id="f_date" value="${today()}">
  ${sp?`<label>Title${ADD.book==='Random Thoughts'?' (required)':' (optional)'}</label><input id="f_title" placeholder="${ADD.book==='Random Thoughts'?'For example: Forged in the Furnace':'A message from Dad'}">`:''}
  ${ADD.book==='Random Thoughts'?'<label>Tagline (optional, one short line under the title)</label><input id="f_tag" placeholder="For example: What the fire taught me about trust">'+seriesFields('f',null)+'<label>Document: a photo or PDF of the writing (optional)</label><input type="file" id="f_doc" accept="image/*,application/pdf">':''}
  ${sp?'':`<label>Bible version I am reading from</label><select id="f_ver">${verOpts('ESV')}</select>`}
  <label>Song link, YouTube is best (optional)</label><input id="f_url" type="url" inputmode="url" placeholder="Paste link here">
  <div class="row"><div><label>Song name (optional)</label><input id="f_song"></div><div><label>Artist (optional)</label><input id="f_artist"></div></div>
- <div class="tog"><input type="checkbox" id="f_show" checked><label for="f_show">Show on the Family Link</label></div></div>
- <button class="btn play" id="save">Save this reading</button><button class="btn song" id="discard">Discard</button>
+ <div class="tog"><input type="checkbox" id="f_show" checked><label for="f_show">Show on the Family Link</label></div></div>`}
+ <button class="btn play" id="save">Save this reading</button><button class="btn song" id="discard">Discard</button>${more?'<button class="btn song" id="stop_seq">Stop here</button>':''}
  <div id="prog" style="display:none"><div class="bar"><i></i></div><p class="meta">Uploading. Keep this screen open until it finishes.</p></div><p class="msg" id="err" style="display:none"></p>`;
  if(ADD.file)fileChosen(ADD.file,ADD.gapMsg)}
 function fileChosen(f,gapMsg){
@@ -303,7 +317,7 @@ async function recStart(){
  REC={state:'rec',mode,stream,t0:Date.now(),acc:0,paused:false,parts:[],idx:0,interrupted:false,samples:0,buf:[],bufN:0,sid:Date.now()};
  try{REC.wl=await navigator.wakeLock?.request('screen')}catch(_){}
  const tr=stream.getAudioTracks()[0];tr.onended=()=>{REC.interrupted=true};tr.onmute=()=>{REC.interrupted=true};
- const flushMeta=extra=>idbDo('meta','readwrite',o=>o.put({sid:REC.sid,book:ADD.book,chapters:[...ADD.sel],mode,rate:REC.rate||0,type:REC.type||'',started:new Date().toISOString(),...extra},'cur'));
+ const flushMeta=extra=>idbDo('meta','readwrite',o=>o.put({sid:REC.sid,book:ADD.book,chapters:[...ADD.sel],queue:ADD.queue||null,qi:ADD.i||0,sh:ADD.sh||null,mode,rate:REC.rate||0,type:REC.type||'',started:new Date().toISOString(),...extra},'cur'));
  if(mode==='wav'){
   const AC=window.AudioContext||window.webkitAudioContext;REC.ctx=new AC();await REC.ctx.resume();REC.rate=REC.ctx.sampleRate;
   const src=REC.ctx.createMediaStreamSource(stream),proc=REC.ctx.createScriptProcessor(4096,1,1),mute=REC.ctx.createGain();mute.gain.value=0;
@@ -342,12 +356,12 @@ async function recStop(){
  else if(REC.interrupted)gap='The screen locked or you left the app during this recording. Listen all the way through before saving, and tap Record again if anything is missing.';
  ADD.dur=Math.round(secs);ADD.gapMsg=gap;REC={state:'idle'};
  fileChosen(new File([blob],nm,{type}),gap)}
-function recAgain(){ADD.file=null;ADD.dur=null;ADD.gapMsg=null;idbClear();$('rec_done').style.display='none';$('recbox').style.display='block'}
+function recAgain(){if($('f_file'))$('f_file').value='';ADD.file=null;ADD.dur=null;ADD.gapMsg=null;idbClear();$('rec_done').style.display='none';$('recbox').style.display='block'}
 async function recoverPending(){
  const p=await idbPending();if(!p)return;const m=p.m;let blob,ext;
  if(m.mode==='wav'){const sizes=p.c.reduce((n,c)=>n+c.blob.size,0);blob=wavBlob(p.c.map(c=>c.blob),m.rate,sizes/2);ext='wav'}
  else{const t=(m.type||'audio/mp4').split(';')[0];blob=new Blob(p.c.map(c=>c.blob),{type:t});ext=t.includes('webm')?'webm':'m4a'}
- ADD={book:m.book,sel:new Set(m.chapters||[]),file:new File([blob],'recovered.'+ext,{type:blob.type}),dur:m.mode==='wav'?Math.round(m.rate?blob.size/2/m.rate:0):null,gapMsg:'This is a recovered recording. The last few seconds may be missing. Listen all the way through.'};
+ ADD={book:m.book,sel:new Set(m.chapters||[]),queue:m.queue||undefined,i:m.qi||0,sh:m.sh||undefined,seq:!!m.queue,file:new File([blob],'recovered.'+ext,{type:blob.type}),dur:m.mode==='wav'?Math.round(m.rate?blob.size/2/m.rate:0):null,gapMsg:'This is a recovered recording. The last few seconds may be missing. Listen all the way through.'};
  location.hash='#/review';if(location.hash==='#/review')reviewPage()}
 async function copyToPhone(){
  const f=ADD.file;if(!f)return;
@@ -358,6 +372,7 @@ async function save(){
  if(!ADD.file){err.textContent='Choose the recording first.';err.style.display='block';return}
  const a=[...ADD.sel].sort((x,y)=>x-y),sp=SPECIAL.includes(ADD.book);
  if(!sp&&!a.length){location.hash='#/add';return}
+ const V=ADD.seq?ADD.sh:{date:$('f_date').value,url:$('f_url').value.trim()||null,song:$('f_song').value.trim()||null,artist:$('f_artist').value.trim()||null,show:$('f_show').checked,ver:sp?null:$('f_ver').value};
  if(ADD.book==='Random Thoughts'&&!$('f_title').value.trim()){err.textContent='Please give this writing a title.';err.style.display='block';$('f_title').focus();return}
  $('save').disabled=true;$('prog').style.display='block';let wl;try{wl=await navigator.wakeLock?.request('screen')}catch(_){}
  const bar=$('prog').querySelector('i');let pct=5;const tick=setInterval(()=>{pct=Math.min(90,pct+3);bar.style.width=pct+'%'},1500);bar.style.width='5%';
@@ -367,12 +382,15 @@ async function save(){
   const up=await sb.storage.from('recordings').upload(path,f,{contentType:f.type||'audio/mp4'});if(up.error)throw up.error;
   let docPath=null,gid=null;
   try{if(ADD.book==='Random Thoughts'){gid=await resolveGroup('f');const df=$('f_doc').files[0];if(df)docPath=await uploadDoc(df)}}catch(e2){await sb.storage.from('recordings').remove([path]);throw e2}
-  const row={read_date:$('f_date').value||today(),book:ADD.book,first_ch:sp?null:a[0],last_ch:sp?null:a[a.length-1],audio_path:path,duration_sec:ADD.dur,
-   song_title:$('f_song').value.trim()||null,song_artist:$('f_artist').value.trim()||null,song_url:$('f_url').value.trim()||null,show_family:$('f_show').checked,version:sp?null:$('f_ver').value,title:sp?($('f_title').value.trim()||null):null,tagline:ADD.book==='Random Thoughts'?($('f_tag').value.trim()||null):null};
+  const row={read_date:V.date||today(),book:ADD.book,first_ch:sp?null:a[0],last_ch:sp?null:a[a.length-1],audio_path:path,duration_sec:ADD.dur,
+   song_title:V.song||null,song_artist:V.artist||null,song_url:V.url||null,show_family:V.show,version:sp?null:V.ver,title:sp?($('f_title').value.trim()||null):null,tagline:ADD.book==='Random Thoughts'?($('f_tag').value.trim()||null):null};
   if(ADD.book==='Random Thoughts'){row.group_id=gid;row.sort_order=gid?nextIn(gid):nextTop();row.doc_path=docPath;row.doc_type=docPath?(ADD.docType||null):null}
   const ins=await sb.from('readings').insert(row);if(ins.error){await sb.storage.from('recordings').remove([path].concat(docPath?[docPath]:[]));throw ins.error}
-  bar.style.width='100%';await idbClear();await load();toast('Saved. Your reading is in the book.');
-  location.hash=sp?(gid?'#/series/'+gid:'#/special/'+encodeURIComponent(ADD.book)):lk(ADD.book,a[0]);ADD={book:'',sel:new Set(),file:null,dur:null};
+  bar.style.width='100%';await idbClear();await load();
+  if(ADD.seq&&ADD.i<ADD.queue.length-1){const done=ADD.book+' '+ADD.queue[ADD.i];ADD.i++;ADD.sel=new Set([ADD.queue[ADD.i]]);ADD.file=null;ADD.dur=null;ADD.gapMsg=null;
+   toast('Saved '+done+'. Next: '+ADD.book+' '+ADD.queue[ADD.i]+'.');reviewPage();scrollTo(0,0);return}
+  toast('Saved. Your reading is in the book.');const firstCh=ADD.seq?ADD.queue[0]:a[0];
+  location.hash=sp?(gid?'#/series/'+gid:'#/special/'+encodeURIComponent(ADD.book)):lk(ADD.book,firstCh);ADD={book:'',sel:new Set(),file:null,dur:null};
  }catch(e){err.textContent='Not saved: '+(e.message||e)+(String(e.message||'').match(/size|large|limit/i)?' (The recording is bigger than the plan allows.)':'');err.style.display='block';$('save').disabled=false}
  finally{clearInterval(tick);try{wl?.release()}catch(_){}}}
 
@@ -428,6 +446,7 @@ function route(keep){
  if(!FAM&&!UID){signin();return}
  const p=location.hash.slice(1).split('/').map(decodeURIComponent);window.scrollTo(0,0);const k=p[1];
  if(!FAM&&k==='add'){p[2]?addBook(p[2]):addHome();return}
+ if(!FAM&&k==='details'){detailsPage();return}
  if(!FAM&&k==='review'){reviewPage();return}
  if(!FAM&&k==='edit'){editPage(p[2]);return}
  if(!FAM&&k==='trash'){trashPage();return}
@@ -454,6 +473,9 @@ app.addEventListener('click',async e=>{
  const pc=t.closest('.pickc');if(pc){const c=+pc.dataset.c;ADD.sel.has(c)?ADD.sel.delete(c):ADD.sel.add(c);pc.classList.toggle('on');plan();return}
  if(t.id==='save'){save();return}
  if(t.id==='rec_start'){recStart();return}if(t.id==='rec_pause'){recPause();return}if(t.id==='rec_stop'){recStop();return}if(t.id==='rec_again'){recAgain();return}if(t.id==='copy_phone'){copyToPhone();return}if(t.id==='recover'){recoverPending();return}
+ if(t.id==='det_go'){detailsGo();return}
+ if(t.id==='stop_seq'){if(await ask('Stop here? Chapters already saved stay in the book. This chapter and the ones after it will be skipped.','Yes, stop here')){const b=ADD.book;ADD={book:'',sel:new Set(),file:null,dur:null};idbClear();location.hash='#/b/'+encodeURIComponent(b)}return}
+ if(t.id==='discard'&&ADD.seq){if(!ADD.file){toast('There is no recording to discard yet.');return}if(await ask('Throw away this recording and record this chapter again?','Yes, discard it'))recAgain();return}
  if(t.id==='discard'){if(await ask('Discard this recording without saving?','Yes, discard it')){ADD={book:'',sel:new Set(),file:null,dur:null};idbClear();location.hash='#/'}return}
  if(t.id==='e_save'){editSave(t.dataset.id);return}
  if(t.id==='e_del'){softDelete(t.dataset.id);return}
